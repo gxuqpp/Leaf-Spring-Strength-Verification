@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>钢板弹簧强度核算工具</title>
+<style>
+:root{
+  --bg:#181818;--s1:#222;--s2:#2b2b2b;--s3:#363636;--s4:#424242;
+  --bd:#484848;--bd2:#5c5c5c;
+  --tx:#f0f0f0;--tx2:#c0c0c0;--tx3:#aaaaaa;
+  --gr:#4caf7d;--grb:#1a3328;
+  --bl:#5b9bd5;--blb:#152033;
+  --ye:#f0c040;--or:#e8873a;--re:#e05555;--reb:#331515;
+  --ok:#3a7a52;
+  --mo:'Courier New',monospace;
+  --sa:'Microsoft YaHei','PingFang SC','Hiragino Sans GB',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sa);background:var(--bg);color:var(--tx);min-height:100vh;font-size:22px;line-height:1.75}
+
+.topbar{background:#111;border-bottom:3px solid var(--gr);padding:1.4rem 2rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.topbar h1{font-size:32px;font-weight:700}
+.topbar .sub{font-size:18px;color:var(--tx3);font-family:var(--mo)}
+
+.page{max-width:1600px;margin:0 auto;padding:1.8rem 1.8rem 5rem}
+
+/* tabs */
+.mode-tabs{display:flex;gap:12px;margin-bottom:1.8rem;flex-wrap:wrap}
+.mtab{flex:1;min-width:220px;padding:20px 16px;border:2px solid var(--bd2);border-radius:12px;
+  background:var(--s2);cursor:pointer;text-align:center;transition:all .15s}
+.mtab:hover{border-color:var(--gr)}
+.mtab.on{border:3px solid var(--gr);background:var(--grb)}
+.mtab .icon{font-size:40px;display:block;margin-bottom:6px}
+.mtab .mname{font-size:24px;font-weight:700;color:var(--tx3)}
+.mtab .msub{font-size:18px;color:var(--tx3);margin-top:4px;line-height:1.5}
+.mtab.on .mname{color:var(--gr)}.mtab.on .msub{color:var(--gr)}
+.sec{display:none}.sec.on{display:block}
+
+/* layout */
+.layout{display:grid;grid-template-columns:520px 1fr;gap:1.8rem;align-items:start}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}}
+
+/* card */
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-bottom:1.4rem}
+.ch{background:var(--s3);border-bottom:1px solid var(--bd);padding:1rem 1.6rem;font-size:20px;font-weight:700;letter-spacing:.05em}
+.ch.gr{color:var(--gr)}.ch.bl{color:var(--bl)}.ch.ye{color:var(--ye)}.ch.or{color:var(--or)}.ch.re{color:var(--re)}
+.cb{padding:1.4rem}
+
+/* fields */
+.f{margin-bottom:1.2rem}.f:last-child{margin-bottom:0}
+.f label{display:block;font-size:20px;font-weight:600;color:var(--tx2);margin-bottom:6px}
+.f input,.f select{width:100%;padding:13px 16px;border:2px solid var(--bd2);border-radius:8px;
+  background:var(--s3);color:var(--tx);font-size:22px;font-family:var(--mo);transition:border-color .15s}
+.f input:focus,.f select:focus{outline:none;border-color:var(--gr);box-shadow:0 0 0 4px rgba(76,175,125,.18)}
+.f .hint{font-size:18px;color:var(--tx3);margin-top:5px;line-height:1.6}
+.f .hint b{color:var(--ye)}
+.sep{height:2px;background:var(--bd);margin:1.2rem 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* button */
+.btn{width:100%;padding:20px;background:var(--gr);color:#0a1f14;border:none;border-radius:10px;
+  font-size:26px;font-weight:700;cursor:pointer;letter-spacing:.05em;transition:background .15s,transform .1s;margin-top:.8rem}
+.btn:hover{background:#5cc990}.btn:active{transform:scale(.99)}
+
+/* formula box */
+.fbox{background:var(--s3);border-left:5px solid var(--ye);border-radius:0 10px 10px 0;padding:1.2rem 1.4rem;margin-bottom:1.2rem}
+.fbox .ft{font-size:18px;font-weight:700;color:var(--tx3);letter-spacing:.06em;margin-bottom:8px}
+.fbox .fl{font-size:22px;font-family:var(--mo);color:var(--ye);line-height:2.1}
+.fbox .fs{font-size:18px;color:var(--tx3);margin-top:6px;line-height:1.8}
+
+/* metrics */
+.mrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:1.2rem}
+.mc{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:1.1rem 1.3rem}
+.mc.gr{border-color:var(--gr);background:var(--grb)}
+.mc.bl{border-color:var(--bl);background:var(--blb)}
+.mc.re{border-color:var(--re);background:var(--reb)}
+.mc .ml{font-size:18px;color:var(--tx3);margin-bottom:5px;font-weight:600}
+.mc .mv{font-size:30px;font-weight:700;font-family:var(--mo);color:var(--gr)}
+.mc.bl .mv{color:var(--bl)}.mc.re .mv{color:var(--re)}
+.mc .mu{font-size:17px;color:var(--tx3)}
+
+/* step list */
+.steps{display:flex;flex-direction:column;gap:12px}
+.step{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:1.1rem 1.4rem;
+  display:grid;grid-template-columns:54px 1fr auto;gap:16px;align-items:center}
+.snum{width:54px;height:54px;border-radius:50%;background:var(--s3);border:2px solid var(--bd2);
+  display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--tx3);flex-shrink:0}
+.snum.done{background:var(--grb);border-color:var(--gr);color:var(--gr)}
+.sbody .sname{font-size:20px;font-weight:700;color:var(--tx2);margin-bottom:4px}
+.sbody .sform{font-size:18px;font-family:var(--mo);color:var(--tx3)}
+.sval{text-align:right;white-space:nowrap}
+.sval .sv{font-size:28px;font-weight:700;font-family:var(--mo);color:var(--ye)}
+.sval .su{font-size:18px;color:var(--tx3)}
+
+/* result banner */
+.banner{border-radius:12px;padding:1.6rem 2rem;margin-top:1.2rem;display:flex;align-items:center;gap:1.6rem}
+.banner.pass{background:var(--grb);border:3px solid var(--gr)}
+.banner.fail{background:var(--reb);border:3px solid var(--re)}
+.banner .bicon{font-size:52px;flex-shrink:0}
+.banner .btitle{font-size:28px;font-weight:700}
+.banner.pass .btitle{color:var(--gr)}.banner.fail .btitle{color:var(--re)}
+.banner .bsub{font-size:20px;color:var(--tx2);margin-top:6px;line-height:1.7}
+
+/* location note */
+.locnote{background:var(--s3);border:1px solid var(--bd2);border-radius:10px;padding:1.1rem 1.4rem;
+  margin-bottom:1.2rem;font-size:20px;color:var(--tx2);line-height:1.8}
+.locnote b{color:var(--or)}
+
+/* placeholder */
+.ph{background:var(--s1);border:2px dashed var(--bd2);border-radius:12px;padding:4rem;
+  text-align:center;color:var(--tx3);font-size:22px;line-height:2.4}
+.ph .big{font-size:70px;opacity:.22;margin-bottom:.6rem}
+
+/* W0 check row */
+.w0row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:20px;margin-top:10px}
+.w0badge{display:inline-block;padding:5px 16px;border-radius:8px;font-weight:700;font-size:20px;font-family:var(--mo)}
+.w0pass{background:var(--grb);color:var(--gr);border:1px solid var(--gr)}
+.w0fail{background:var(--reb);color:var(--re);border:1px solid var(--re)}
+user-select: none
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>钢板弹簧强度核算工具</h1>
+  <span class="sub">《汽车设计》第6版 式(7-14)制动 · 式(7-15)驱动 · 式(7-16)(7-17)卷耳/弹簧销</span>
+</div>
+
+<div class="page">
+
+  <!-- Mode tabs -->
+  <div class="mode-tabs">
+    <button class="mtab on" data-m="brake">
+      <span class="icon">🛑</span>
+      <span class="mname">制动工况</span>
+      <span class="msub">前弹簧后半段<br>σ_max = G₁m₁'l₂(l₁+φc) / [(l₁+l₂)W₀]</span>
+    </button>
+    <button class="mtab" data-m="drive">
+      <span class="icon">🔧</span>
+      <span class="mname">驱动工况</span>
+      <span class="msub">后弹簧前半段<br>σ_max = G₂m₂'l₁(l₂+φc)/[(l₁+l₂)W₀] + G₂m₂'φ/(bh₁)</span>
+    </button>
+    <button class="mtab" data-m="eye">
+      <span class="icon">🔩</span>
+      <span class="mname">卷耳与弹簧销</span>
+      <span class="msub">卷耳应力 式(7-16)<br>弹簧销挤压 式(7-17)</span>
+    </button>
+  </div>
+
+  <!-- ===== BRAKE ===== -->
+  <div class="sec on" id="brake">
+    <div class="layout">
+      <!-- LEFT inputs -->
+      <div>
+        <div class="card">
+          <div class="ch gr">制动工况输入参数</div>
+          <div class="cb">
+
+            <div class="fbox">
+              <div class="ft">式(7-14) 制动时前弹簧最大应力</div>
+              <div class="fl">σ_max = G₁m₁'l₂(l₁+φc) / [(l₁+l₂)W₀]</div>
+              <div class="fs">最大应力发生在<b style="color:var(--or)">前钢板弹簧后半段</b></div>
+            </div>
+
+            <div class="f">
+              <label>单个车轮垂直静载荷 G₁ (N)</label>
+              <input type="number" id="b_G1" value="8550" min="100" step="10">
+              <span class="hint">作用在前轮上的垂直静载荷</span>
+            </div>
+            <div class="f">
+              <label>制动载荷转移系数 m₁'</label>
+              <input type="number" id="b_m1" value="1.1" min="1" max="2" step="0.01">
+              <span class="hint">乘用车 1.20~1.40；货车 1.40~1.60</span>
+            </div>
+            <div class="sep"></div>
+            <div class="two">
+              <div class="f">
+                <label>前段长度 l₁ (mm)</label>
+                <input type="number" id="b_l1" value="630" min="10" step="1">
+                <span class="hint">弹簧前半段长</span>
+              </div>
+              <div class="f">
+                <label>后段长度 l₂ (mm)</label>
+                <input type="number" id="b_l2" value="630" min="10" step="1">
+                <span class="hint">弹簧后半段长</span>
+              </div>
+            </div>
+            <div class="f">
+              <label>弹簧固定点到路面距离 c (mm)</label>
+              <input type="number" id="b_c" value="550" min="100" step="10">
+            </div>
+            <div class="f">
+              <label>道路附着系数 φ</label>
+              <input type="number" id="b_phi" value="0.65" min="0.1" max="1" step="0.01">
+              <span class="hint">干燥路面取 0.8；一般取 0.65</span>
+            </div>
+            <div class="sep"></div>
+            <div class="f">
+              <label>弹簧片数 n</label>
+              <input type="number" id="b_n" value="12" min="1" max="30" step="1">
+            </div>
+            <div class="two">
+              <div class="f">
+                <label>片宽 b (mm)</label>
+                <input type="number" id="b_b" value="65" min="10" step="1">
+              </div>
+              <div class="f">
+                <label>片厚 h (mm)</label>
+                <input type="number" id="b_h" value="7" min="1" max="50" step="0.5">
+              </div>
+            </div>
+            <div class="f">
+              <label>夹紧系数 k</label>
+              <input type="number" id="b_k" value="0" min="0" max="1" step="0.1">
+              <span class="hint">不考虑骑马螺栓取 0；刚性夹紧取 0.5</span>
+            </div>
+            <div class="f">
+              <label>U形螺栓中心距 s (mm)</label>
+              <input type="number" id="b_s" value="0" min="0" step="1">
+              <span class="hint">k=0 时此项不影响结果</span>
+            </div>
+            <div class="sep"></div>
+            <div class="f">
+              <label>许用弯曲应力 [σ_w] (N/mm²)</label>
+              <input type="number" id="b_sw" value="450" min="100" max="1000" step="10">
+              <span class="hint">后悬架主簧 450~550；前悬架 350~450</span>
+            </div>
+            <div class="f">
+              <label>许用应力 [σ] (N/mm²)</label>
+              <input type="number" id="b_sig" value="1000" min="100" max="2000" step="10">
+              <span class="hint">通过不平路面时许用应力，一般取 1000 N/mm²</span>
+            </div>
+            <button class="btn" onclick="calcBrake()">▶  计算制动应力</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT results -->
+      <div>
+        <div id="brake-result">
+          <div class="ph"><div class="big">🛑</div>填写左侧参数，点击「计算制动应力」</div>
+        </div>
+        <!-- 制动受力图 -->
+        <div class="card" style="margin-top:1.2rem">
+          <div class="ch re">图 7-32 · 汽车制动时钢板弹簧受力图</div>
+          <div class="cb" style="background:#1a1010;padding:1.2rem">
+            <svg viewBox="0 0 680 260" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px;display:block;margin:0 auto">
+              <!-- 地面线 -->
+              <line x1="40" y1="215" x2="640" y2="215" stroke="#555" stroke-width="2"/>
+              <line x1="40" y1="215" x2="55" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="80" y1="215" x2="95" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="120" y1="215" x2="135" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="160" y1="215" x2="175" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="200" y1="215" x2="215" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="240" y1="215" x2="255" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="280" y1="215" x2="295" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="320" y1="215" x2="335" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="360" y1="215" x2="375" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="400" y1="215" x2="415" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="440" y1="215" x2="455" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="480" y1="215" x2="495" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="520" y1="215" x2="535" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="560" y1="215" x2="575" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="600" y1="215" x2="615" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="640" y1="215" x2="640" y2="230" stroke="#555" stroke-width="1.5"/>
+
+              <!-- 弹簧梁（弧形近似用直线+弧段表示） -->
+              <!-- 主簧弧线 从前眼(120,120)经中部(360,95)到后吊耳(570,118) -->
+              <path d="M120,118 Q360,82 570,118" stroke="#e8873a" stroke-width="5" fill="none"/>
+
+              <!-- 前卷眼（左端） -->
+              <circle cx="120" cy="118" r="14" fill="none" stroke="#e8873a" stroke-width="3"/>
+              <circle cx="120" cy="118" r="5" fill="#e8873a"/>
+              <!-- 前支点固定到车架 -->
+              <line x1="120" y1="104" x2="120" y2="70" stroke="#888" stroke-width="2"/>
+              <rect x="95" y="58" width="50" height="12" rx="3" fill="#333" stroke="#888" stroke-width="1.5"/>
+
+              <!-- 后吊耳（右端，可摆动） -->
+              <circle cx="570" cy="118" r="14" fill="none" stroke="#e8873a" stroke-width="3"/>
+              <circle cx="570" cy="118" r="5" fill="#e8873a"/>
+              <line x1="570" y1="104" x2="570" y2="70" stroke="#888" stroke-width="2"/>
+              <rect x="545" y="58" width="50" height="12" rx="3" fill="#333" stroke="#888" stroke-width="1.5"/>
+              <!-- 吊耳斜线 -->
+              <line x1="560" y1="58" x2="545" y2="35" stroke="#888" stroke-width="2"/>
+              <line x1="580" y1="58" x2="565" y2="35" stroke="#888" stroke-width="2"/>
+
+              <!-- 车轴位置（中央U形螺栓） -->
+              <line x1="345" y1="95" x2="345" y2="215" stroke="#58a6ff" stroke-width="2" stroke-dasharray="7,4"/>
+              <rect x="330" y="91" width="30" height="18" rx="3" fill="#1a2540" stroke="#58a6ff" stroke-width="2"/>
+              <text x="345" y="105" font-size="19" fill="#58a6ff" text-anchor="middle" font-family="'Courier New'">轴</text>
+
+              <!-- l1 尺寸线（前眼到轴） -->
+              <line x1="120" y1="148" x2="345" y2="148" stroke="#faa307" stroke-width="1.5"/>
+              <line x1="120" y1="142" x2="120" y2="154" stroke="#faa307" stroke-width="1.5"/>
+              <line x1="345" y1="142" x2="345" y2="154" stroke="#faa307" stroke-width="1.5"/>
+              <text x="232" y="145" font-size="21" fill="#faa307" text-anchor="middle" font-family="'Courier New'">l₁</text>
+
+              <!-- l2 尺寸线（轴到后眼） -->
+              <line x1="345" y1="148" x2="570" y2="148" stroke="#faa307" stroke-width="1.5"/>
+              <line x1="570" y1="142" x2="570" y2="154" stroke="#faa307" stroke-width="1.5"/>
+              <text x="457" y="145" font-size="21" fill="#faa307" text-anchor="middle" font-family="'Courier New'">l₂</text>
+
+              <!-- c 尺寸线（弹簧固定点到地面） -->
+              <line x1="60" y1="95" x2="60" y2="215" stroke="#888" stroke-width="1.5" stroke-dasharray="4,3"/>
+              <line x1="54" y1="95" x2="66" y2="95" stroke="#888" stroke-width="1.5"/>
+              <line x1="54" y1="215" x2="66" y2="215" stroke="#888" stroke-width="1.5"/>
+              <text x="38" y="158" font-size="21" fill="#8b949e" text-anchor="middle" font-family="'Courier New'">c</text>
+
+              <!-- Fw (垂直载荷，向下箭头) G1*m1' -->
+              <line x1="345" y1="40" x2="345" y2="90" stroke="#f85149" stroke-width="2.5"/>
+              <polygon points="345,90 338,72 352,72" fill="#f85149"/>
+              <text x="345" y="33" font-size="21" fill="#f85149" text-anchor="middle" font-family="'Courier New'">Fw=G₁m₁'</text>
+
+              <!-- Fb (制动力，水平箭头，向左) 在地面 -->
+              <line x1="345" y1="215" x2="200" y2="215" stroke="#3fb950" stroke-width="2.5"/>
+              <polygon points="200,215 218,208 218,222" fill="#3fb950"/>
+              <text x="268" y="208" font-size="21" fill="#3fb950" text-anchor="middle" font-family="'Courier New'">Fb(制动力)</text>
+
+              <!-- Fs1 (前眼反力, 斜向) -->
+              <line x1="120" y1="118" x2="60" y2="155" stroke="#58a6ff" stroke-width="2.5"/>
+              <polygon points="60,155 78,148 70,164" fill="#58a6ff"/>
+              <text x="35" y="178" font-size="21" fill="#58a6ff" text-anchor="middle" font-family="'Courier New'">Fs1</text>
+
+              <!-- Fx 水平分力 -->
+              <line x1="120" y1="118" x2="50" y2="118" stroke="#faa307" stroke-width="2.5"/>
+              <polygon points="50,118 68,111 68,125" fill="#faa307"/>
+              <text x="28" y="115" font-size="21" fill="#faa307" text-anchor="middle" font-family="'Courier New'">Fx</text>
+
+              <!-- Fs2 (后眼向上) -->
+              <line x1="570" y1="118" x2="620" y2="85" stroke="#58a6ff" stroke-width="2.5"/>
+              <polygon points="620,85 606,98 618,104" fill="#58a6ff"/>
+              <text x="636" y="80" font-size="21" fill="#58a6ff" text-anchor="middle" font-family="'Courier New'">Fs2</text>
+
+              <!-- 标注说明 -->
+              <text x="340" y="252" font-size="19" fill="#8b949e" text-anchor="middle" font-family="'Microsoft YaHei',sans-serif">制动时：前弹簧最大应力在后半段（l₂区）</text>
+            </svg>
+            <div style="font-size:20px;color:#888;margin-top:8px;text-align:center;font-family:'Courier New',monospace">
+              Fw=G₁m₁'（向下）&nbsp;|&nbsp; Fb=φ·Fw（制动力，向后）&nbsp;|&nbsp; Fx 为前眼纵向水平分力
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DRIVE ===== -->
+  <div class="sec" id="drive">
+    <div class="layout">
+      <!-- LEFT inputs -->
+      <div>
+        <div class="card">
+          <div class="ch bl">驱动工况输入参数</div>
+          <div class="cb">
+
+            <div class="fbox" style="border-left-color:var(--bl)">
+              <div class="ft">式(7-15) 驱动时后弹簧最大应力</div>
+              <div class="fl" style="color:var(--bl)">σ_max = G₂m₂'l₁(l₂+φc)/[(l₁+l₂)W₀]</div>
+              <div class="fl" style="color:var(--bl)">　　　+ G₂m₂'φ/(b·h₁)</div>
+              <div class="fs">最大应力发生在<b style="color:var(--or)">后钢板弹簧前半段</b></div>
+            </div>
+
+            <div class="f">
+              <label>单个车轮垂直静载荷 G₂ (N)</label>
+              <input type="number" id="d_G2" value="25627" min="100" step="10">
+              <span class="hint">作用在后轮上的垂直静载荷</span>
+            </div>
+            <div class="f">
+              <label>驱动载荷转移系数 m₂'</label>
+              <input type="number" id="d_m2" value="1.15" min="1" max="2" step="0.01">
+              <span class="hint">乘用车 1.25~1.30；货车 1.10~1.20</span>
+            </div>
+            <div class="sep"></div>
+            <div class="two">
+              <div class="f">
+                <label>前段长度 l₁ (mm)</label>
+                <input type="number" id="d_l1" value="750" min="10" step="1">
+              </div>
+              <div class="f">
+                <label>后段长度 l₂ (mm)</label>
+                <input type="number" id="d_l2" value="750" min="10" step="1">
+              </div>
+            </div>
+            <div class="f">
+              <label>弹簧固定点到路面距离 c (mm)</label>
+              <input type="number" id="d_c" value="550" min="100" step="10">
+            </div>
+            <div class="f">
+              <label>道路附着系数 φ</label>
+              <input type="number" id="d_phi" value="0.8" min="0.1" max="1" step="0.01">
+              <span class="hint">驱动工况一般取 0.8</span>
+            </div>
+            <div class="sep"></div>
+            <div class="f">
+              <label>弹簧片数 n</label>
+              <input type="number" id="d_n" value="13" min="1" max="30" step="1">
+            </div>
+            <div class="two">
+              <div class="f">
+                <label>片宽 b (mm)</label>
+                <input type="number" id="d_b" value="70" min="10" step="1">
+              </div>
+              <div class="f">
+                <label>主片厚度 h₁ (mm)</label>
+                <input type="number" id="d_h1" value="11" min="1" max="50" step="0.5">
+                <span class="hint">式(7-15)第二项用主片厚</span>
+              </div>
+            </div>
+            <div class="f">
+              <label>等效片厚 h (mm)（截面系数用）</label>
+              <input type="number" id="d_h" value="11" min="1" max="50" step="0.5">
+              <span class="hint">等厚时 h=h₁；变厚时取平均或等效值</span>
+            </div>
+            <div class="f">
+              <label>夹紧系数 k</label>
+              <input type="number" id="d_k" value="0.5" min="0" max="1" step="0.1">
+            </div>
+            <div class="f">
+              <label>U形螺栓中心距 s (mm)</label>
+              <input type="number" id="d_s" value="215" min="0" step="1">
+            </div>
+            <div class="sep"></div>
+            <div class="f">
+              <label>许用弯曲应力 [σ_w] (N/mm²)</label>
+              <input type="number" id="d_sw" value="500" min="100" max="1000" step="10">
+            </div>
+            <div class="f">
+              <label>许用应力 [σ] (N/mm²)</label>
+              <input type="number" id="d_sig" value="1000" min="100" max="2000" step="10">
+            </div>
+            <button class="btn" style="background:var(--bl);color:#fff" onclick="calcDrive()">▶  计算驱动应力</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT results -->
+      <div>
+        <div id="drive-result">
+          <div class="ph"><div class="big">🔧</div>填写左侧参数，点击「计算驱动应力」</div>
+        </div>
+        <!-- 驱动受力图 -->
+        <div class="card" style="margin-top:1.2rem">
+          <div class="ch bl">驱动工况受力图（参照图 7-32）</div>
+          <div class="cb" style="background:#101825;padding:1.2rem">
+            <svg viewBox="0 0 680 270" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px;display:block;margin:0 auto">
+              <!-- 地面线 -->
+              <line x1="40" y1="215" x2="640" y2="215" stroke="#555" stroke-width="2"/>
+              <line x1="40" y1="215" x2="55" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="80" y1="215" x2="95" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="120" y1="215" x2="135" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="160" y1="215" x2="175" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="200" y1="215" x2="215" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="240" y1="215" x2="255" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="280" y1="215" x2="295" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="320" y1="215" x2="335" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="360" y1="215" x2="375" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="400" y1="215" x2="415" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="440" y1="215" x2="455" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="480" y1="215" x2="495" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="520" y1="215" x2="535" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="560" y1="215" x2="575" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="600" y1="215" x2="615" y2="230" stroke="#555" stroke-width="1.5"/>
+              <line x1="640" y1="215" x2="640" y2="230" stroke="#555" stroke-width="1.5"/>
+
+              <!-- 弹簧主片（后弹簧，颜色用蓝） -->
+              <path d="M110,118 Q345,82 580,118" stroke="#5b9bd5" stroke-width="5" fill="none"/>
+
+              <!-- 前卷眼（左端，固定支点） -->
+              <circle cx="110" cy="118" r="14" fill="none" stroke="#5b9bd5" stroke-width="3"/>
+              <circle cx="110" cy="118" r="5" fill="#5b9bd5"/>
+              <line x1="110" y1="104" x2="110" y2="68" stroke="#888" stroke-width="2"/>
+              <rect x="85" y="56" width="50" height="12" rx="3" fill="#1a2032" stroke="#888" stroke-width="1.5"/>
+
+              <!-- 后吊耳（右端） -->
+              <circle cx="580" cy="118" r="14" fill="none" stroke="#5b9bd5" stroke-width="3"/>
+              <circle cx="580" cy="118" r="5" fill="#5b9bd5"/>
+              <line x1="580" y1="104" x2="580" y2="68" stroke="#888" stroke-width="2"/>
+              <rect x="555" y="56" width="50" height="12" rx="3" fill="#1a2032" stroke="#888" stroke-width="1.5"/>
+              <line x1="570" y1="56" x2="555" y2="35" stroke="#888" stroke-width="2"/>
+              <line x1="590" y1="56" x2="575" y2="35" stroke="#888" stroke-width="2"/>
+
+              <!-- 车轴（驱动桥） -->
+              <line x1="345" y1="95" x2="345" y2="215" stroke="#faa307" stroke-width="2" stroke-dasharray="7,4"/>
+              <rect x="328" y="91" width="34" height="18" rx="4" fill="#251800" stroke="#faa307" stroke-width="2"/>
+              <text x="345" y="105" font-size="24" fill="#faa307" text-anchor="middle" font-family="'Courier New'">驱动轴</text>
+
+              <!-- 驱动转矩箭头（顺时针弧形箭头） -->
+              <path d="M 345 170 A 28 28 0 1 1 310 148" stroke="#e8873a" stroke-width="3" fill="none"/>
+              <polygon points="310,148 298,160 323,156" fill="#e8873a"/>
+              <text x="390" y="185" font-size="19" fill="#e8873a" font-family="'Courier New'">驱动转矩 Md</text>
+
+              <!-- l1（前眼到轴） -->
+              <line x1="110" y1="148" x2="345" y2="148" stroke="#faa307" stroke-width="1.5"/>
+              <line x1="110" y1="142" x2="110" y2="154" stroke="#faa307" stroke-width="1.5"/>
+              <line x1="345" y1="142" x2="345" y2="154" stroke="#faa307" stroke-width="1.5"/>
+              <text x="228" y="145" font-size="21" fill="#faa307" text-anchor="middle" font-family="'Courier New'">l₁</text>
+
+              <!-- l2（轴到后眼） -->
+              <line x1="345" y1="148" x2="580" y2="148" stroke="#faa307" stroke-width="1.5"/>
+              <line x1="580" y1="142" x2="580" y2="154" stroke="#faa307" stroke-width="1.5"/>
+              <text x="462" y="145" font-size="21" fill="#faa307" text-anchor="middle" font-family="'Courier New'">l₂</text>
+
+              <!-- c（固定点到地面） -->
+              <line x1="55" y1="95" x2="55" y2="215" stroke="#888" stroke-width="1.5" stroke-dasharray="4,3"/>
+              <line x1="49" y1="95" x2="61" y2="95" stroke="#888" stroke-width="1.5"/>
+              <line x1="49" y1="215" x2="61" y2="215" stroke="#888" stroke-width="1.5"/>
+              <text x="33" y="158" font-size="21" fill="#8b949e" text-anchor="middle" font-family="'Courier New'">c</text>
+
+              <!-- 垂直载荷 G2*m2' (向下) -->
+              <line x1="345" y1="38" x2="345" y2="90" stroke="#f85149" stroke-width="2.5"/>
+              <polygon points="345,90 338,72 352,72" fill="#f85149"/>
+              <text x="345" y="32" font-size="19" fill="#f85149" text-anchor="middle" font-family="'Courier New'">Fw=G₂m₂'</text>
+
+              <!-- 驱动牵引力 Fd（向右，地面） -->
+              <line x1="345" y1="215" x2="510" y2="215" stroke="#3fb950" stroke-width="2.5"/>
+              <polygon points="510,215 492,208 492,222" fill="#3fb950"/>
+              <text x="420" y="208" font-size="21" fill="#3fb950" text-anchor="middle" font-family="'Courier New'">Fd(牵引力)</text>
+
+              <!-- Fs1 (前眼反力向上) -->
+              <line x1="110" y1="118" x2="58" y2="82" stroke="#58a6ff" stroke-width="2.5"/>
+              <polygon points="58,82 76,88 65,102" fill="#58a6ff"/>
+              <text x="36" y="76" font-size="21" fill="#58a6ff" text-anchor="middle" font-family="'Courier New'">Fs1</text>
+
+              <!-- Fx（向右，附加扭矩产生的纵向力） -->
+              <line x1="110" y1="118" x2="170" y2="118" stroke="#faa307" stroke-width="2.5"/>
+              <polygon points="170,118 152,111 152,125" fill="#faa307"/>
+              <text x="200" y="113" font-size="19" fill="#faa307" font-family="'Courier New'">Fx(纵向力)</text>
+
+              <!-- Fs2 -->
+              <line x1="580" y1="118" x2="632" y2="82" stroke="#58a6ff" stroke-width="2.5"/>
+              <polygon points="632,82 618,95 630,103" fill="#58a6ff"/>
+              <text x="645" y="76" font-size="21" fill="#58a6ff" text-anchor="middle" font-family="'Courier New'">Fs2</text>
+
+              <!-- 说明文字 -->
+              <text x="340" y="252" font-size="19" fill="#8b949e" text-anchor="middle" font-family="'Microsoft YaHei',sans-serif">驱动时：后弹簧最大应力在前半段（l₁区）；含转矩附加应力项</text>
+            </svg>
+            <div style="font-size:20px;color:#888;margin-top:8px;text-align:center;font-family:'Courier New',monospace">
+              Fw=G₂m₂'（向下）&nbsp;|&nbsp; Fd=φ·Fw（牵引力，向前）&nbsp;|&nbsp; Md 为驱动转矩→产生附加弯应力
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== EYE / PIN ===== -->
+  <div class="sec" id="eye">
+    <div class="layout">
+      <!-- LEFT inputs -->
+      <div>
+        <div class="card">
+          <div class="ch" style="color:#c084fc">卷耳与弹簧销强度输入参数</div>
+          <div class="cb">
+
+            <div class="fbox" style="border-left-color:#c084fc">
+              <div class="ft">式(7-16) 卷耳处合成应力</div>
+              <div class="fl" style="color:#c084fc">σ = 3Fx(D+h₁)/(bh₁²) + Fx/(bh₁)</div>
+              <div class="fs">由弯曲应力与拉(压)应力合成；许用应力 [σ] = 350 MPa</div>
+            </div>
+
+            <div class="f">
+              <label>纵向力 Fx (N)</label>
+              <input type="number" id="e_Fx" value="5000" min="1" step="10">
+              <span class="hint">沿弹簧纵向作用在卷耳中心线上的力（制动/牵引力的分力）</span>
+            </div>
+            <div class="f">
+              <label>卷耳内径 D (mm)</label>
+              <input type="number" id="e_D" value="25" min="5" step="0.5">
+              <span class="hint">主片卷耳孔内径，一般 20~35 mm</span>
+            </div>
+            <div class="two">
+              <div class="f">
+                <label>片宽 b (mm)</label>
+                <input type="number" id="e_b" value="65" min="10" step="1">
+              </div>
+              <div class="f">
+                <label>主片厚度 h₁ (mm)</label>
+                <input type="number" id="e_h1" value="9" min="1" step="0.5">
+              </div>
+            </div>
+            <div class="f">
+              <label>许用应力 [σ] (N/mm²)</label>
+              <input type="number" id="e_sigAllow" value="350" min="100" max="800" step="10">
+              <span class="hint">教材推荐 350 MPa</span>
+            </div>
+
+            <div class="sep"></div>
+
+            <div class="fbox" style="border-left-color:#f0c040">
+              <div class="ft">式(7-17) 弹簧销挤压应力</div>
+              <div class="fl" style="color:#f0c040">σ_z = Fs / (b·d)</div>
+              <div class="fs">Fs为满载静止时弹簧端部载荷；b为卷耳叶片宽；d为弹簧销直径</div>
+            </div>
+
+            <div class="f">
+              <label>端部静载荷 Fs (N)</label>
+              <input type="number" id="e_Fs" value="3200" min="1" step="10">
+              <span class="hint">满载静止时弹簧端部所受载荷</span>
+            </div>
+            <div class="two">
+              <div class="f">
+                <label>卷耳叶片宽 b₂ (mm)</label>
+                <input type="number" id="e_b2" value="65" min="10" step="1">
+                <span class="hint">同主片片宽</span>
+              </div>
+              <div class="f">
+                <label>弹簧销直径 d (mm)</label>
+                <input type="number" id="e_d" value="22" min="5" step="0.5">
+                <span class="hint">一般 18~28 mm</span>
+              </div>
+            </div>
+            <div class="f">
+              <label>弹簧销许用挤压应力 [σ_z] (N/mm²)</label>
+              <input type="number" id="e_szAllow" value="4" min="1" max="15" step="0.5">
+              <span class="hint">30/40钢液体碳氮共渗：3~4 MPa；20钢渗碳/45钢高频淬火：≤7~9 MPa</span>
+            </div>
+
+            <button class="btn" style="background:#7c3aed;color:#fff" onclick="calcEye()">▶  计算卷耳与弹簧销强度</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: diagram + results -->
+      <div>
+        <!-- 图 7-33 主片卷耳受力图 -->
+        <div class="card" style="margin-bottom:1.2rem">
+          <div class="ch" style="color:#c084fc">图 7-33 · 钢板弹簧主片卷耳受力图</div>
+          <div class="cb" style="background:#130d20;padding:1.2rem">
+            <svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:560px;display:block;margin:0 auto">
+
+              <!-- 主片（矩形截面横卧） -->
+              <rect x="140" y="120" width="260" height="36" rx="3" fill="#1e1e2e" stroke="#c084fc" stroke-width="2.5"/>
+              <text x="270" y="143" font-size="22" fill="#c084fc" text-anchor="middle" font-family="'Courier New'">主片 b × h₁</text>
+
+              <!-- 卷耳（圆形，左端） -->
+              <circle cx="130" cy="138" r="38" fill="#1a1030" stroke="#c084fc" stroke-width="2.5"/>
+              <!-- 卷耳内径 -->
+              <circle cx="130" cy="138" r="18" fill="#0d0820" stroke="#faa307" stroke-width="2"/>
+              <!-- 弹簧销（内圆） -->
+              <circle cx="130" cy="138" r="10" fill="#faa307" opacity="0.7"/>
+              <text x="130" y="142" font-size="23" fill="#0d0820" text-anchor="middle" font-family="'Courier New'">销</text>
+
+              <!-- D 内径标注 -->
+              <line x1="130" y1="128" x2="148" y2="110" stroke="#faa307" stroke-width="1.5"/>
+              <text x="156" y="107" font-size="21" fill="#faa307" font-family="'Courier New'">D(内径)</text>
+
+              <!-- h₁ 标注 -->
+              <line x1="405" y1="120" x2="440" y2="110" stroke="#3fb950" stroke-width="1.5"/>
+              <line x1="405" y1="156" x2="440" y2="166" stroke="#3fb950" stroke-width="1.5"/>
+              <line x1="440" y1="110" x2="440" y2="166" stroke="#3fb950" stroke-width="1.5"/>
+              <line x1="435" y1="110" x2="445" y2="110" stroke="#3fb950" stroke-width="1.5"/>
+              <line x1="435" y1="166" x2="445" y2="166" stroke="#3fb950" stroke-width="1.5"/>
+              <text x="452" y="143" font-size="21" fill="#3fb950" font-family="'Courier New'">h₁</text>
+
+              <!-- b 标注（深度方向，透视） -->
+              <text x="270" y="108" font-size="21" fill="#58a6ff" text-anchor="middle" font-family="'Courier New'">← b(片宽) →</text>
+              <line x1="140" y1="114" x2="400" y2="114" stroke="#58a6ff" stroke-width="1.5"/>
+              <line x1="140" y1="109" x2="140" y2="119" stroke="#58a6ff" stroke-width="1.5"/>
+              <line x1="400" y1="109" x2="400" y2="119" stroke="#58a6ff" stroke-width="1.5"/>
+
+              <!-- s 标注（卷耳中心到主片面） -->
+              <line x1="130" y1="138" x2="130" y2="120" stroke="#e8873a" stroke-width="1.5" stroke-dasharray="4,2"/>
+              <line x1="122" y1="138" x2="138" y2="138" stroke="#e8873a" stroke-width="1.5"/>
+              <line x1="122" y1="120" x2="138" y2="120" stroke="#e8873a" stroke-width="1.5"/>
+              <text x="85" y="132" font-size="19" fill="#e8873a" font-family="'Courier New'">s=(D/2+h₁/2)</text>
+
+              <!-- Fx 箭头（向右，水平纵向力） -->
+              <line x1="20" y1="138" x2="88" y2="138" stroke="#f85149" stroke-width="3"/>
+              <polygon points="88,138 70,131 70,145" fill="#f85149"/>
+              <text x="10" y="130" font-size="21" fill="#f85149" font-family="'Courier New'">Fx</text>
+              <text x="10" y="148" font-size="24" fill="#f85149" font-family="'Courier New'">(纵向力)</text>
+
+              <!-- 弯矩示意（卷耳根部） -->
+              <path d="M168,120 Q195,90 220,120" stroke="#faa307" stroke-width="2" fill="none" stroke-dasharray="5,3"/>
+              <text x="185" y="88" font-size="19" fill="#faa307" font-family="'Courier New'">弯矩 M</text>
+
+              <!-- 应力合成说明 -->
+              <text x="280" y="200" font-size="21" fill="#c084fc" text-anchor="middle" font-family="'Microsoft YaHei',sans-serif">σ = 弯曲应力 + 拉压应力</text>
+              <text x="280" y="220" font-size="19" fill="#888" text-anchor="middle" font-family="'Courier New'">= 3Fx(D+h₁)/(bh₁²) + Fx/(bh₁)</text>
+              <text x="280" y="240" font-size="19" fill="#888" text-anchor="middle" font-family="'Courier New'">[σ] = 350 MPa</text>
+
+              <!-- 弹簧销挤压示意 -->
+              <text x="280" y="264" font-size="19" fill="#f0c040" text-anchor="middle" font-family="'Courier New'">σ_z = Fs/(b·d)  [σ_z]=3~9 MPa</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 计算结果 -->
+        <div id="eye-result">
+          <div class="ph"><div class="big">🔩</div>填写左侧参数，点击「计算卷耳与弹簧销强度」</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<script>
+// ── tab switching ──
+document.querySelectorAll('.mtab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.mtab').forEach(x=>x.classList.toggle('on',x===b));
+  const id=b.dataset.m;
+  document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id===id));
+}));
+
+const V=id=>parseFloat(document.getElementById(id).value)||0;
+const fmt=(x,d=2)=>isFinite(x)?x.toFixed(d):'—';
+
+function step(num,name,formula,val,unit,done=true){
+  return`<div class="step">
+    <div class="snum ${done?'done':''}">${num}</div>
+    <div class="sbody"><div class="sname">${name}</div><div class="sform">${formula}</div></div>
+    <div class="sval"><div class="sv">${val}</div><div class="su">${unit}</div></div>
+  </div>`;
+}
+
+// ── BRAKE ──
+function calcBrake(){
+  const G1=V('b_G1'),m1=V('b_m1'),l1=V('b_l1'),l2=V('b_l2');
+  const c=V('b_c'),phi=V('b_phi'),n=V('b_n'),b=V('b_b'),h=V('b_h');
+  const k=V('b_k'),s=V('b_s'),sw=V('b_sw'),sigAllow=V('b_sig');
+
+  const W0_actual = n*b*h*h/6;
+  const L = l1+l2;
+  const W0_req = G1*(L-k*s)/(4*sw);
+  const w0Pass = W0_actual >= W0_req;
+
+  const sigma_max = G1*m1*l2*(l1+phi*c)/((l1+l2)*W0_actual);
+  const pass = sigma_max <= sigAllow;
+
+  const html=`
+    <div class="locnote">
+      📍 制动时，<b>前钢板弹簧承受载荷最大</b>，最大应力 σ_max 出现在<b>前钢板弹簧后半段</b>（近车轴一端）。
+    </div>
+    <div class="mrow">
+      <div class="mc gr"><div class="ml">实际截面系数 W₀</div><div class="mv">${fmt(W0_actual,1)}<span class="mu"> mm³</span></div></div>
+      <div class="mc ${w0Pass?'gr':'re'}"><div class="ml">需求截面系数 W₀_req</div><div class="mv">${fmt(W0_req,1)}<span class="mu"> mm³</span></div></div>
+      <div class="mc ${pass?'gr':'re'}"><div class="ml">最大应力 σ_max</div><div class="mv">${fmt(sigma_max,2)}<span class="mu"> N/mm²</span></div></div>
+      <div class="mc"><div class="ml">许用应力 [σ]</div><div class="mv">${fmt(sigAllow,0)}<span class="mu"> N/mm²</span></div></div>
+    </div>
+    <div class="card"><div class="ch gr">逐步计算过程</div><div class="cb">
+    <div class="fbox">
+      <div class="ft">式(7-14)</div>
+      <div class="fl">σ_max = G₁ × m₁' × l₂ × (l₁ + φc) / [(l₁ + l₂) × W₀]</div>
+    </div>
+    <div class="steps">
+      ${step(1,'弹簧总长 L = l₁ + l₂',`= ${l1} + ${l2}`,fmt(L,0),'mm')}
+      ${step(2,'总截面系数（实际）W₀ = nbh²/6',`= ${n}×${b}×${h}²/6`,fmt(W0_actual,2),'mm³')}
+      ${step(3,'总截面系数（需求校核）',`= G₁(L−ks)/(4[σ_w])`,fmt(W0_req,2),'mm³')}
+      ${step(4,'截面系数校核结果',`W₀_actual ${w0Pass?'≥':'<'} W₀_req`,w0Pass?'通过':'不通过','')}
+      ${step(5,'分子：G₁ × m₁\' × l₂ × (l₁ + φc)',`= ${G1}×${m1}×${l2}×(${l1}+${phi}×${c})`,fmt(G1*m1*l2*(l1+phi*c),1),'')}
+      ${step(6,'分母：(l₁ + l₂) × W₀',`= (${l1}+${l2})×${fmt(W0_actual,2)}`,fmt((l1+l2)*W0_actual,1),'')}
+      ${step(7,'最大应力 σ_max（式7-14）','',fmt(sigma_max,2),'N/mm²')}
+    </div>
+    </div></div>
+    <div class="banner ${pass?'pass':'fail'}">
+      <span class="bicon">${pass?'✅':'❌'}</span>
+      <div>
+        <div class="btitle">${pass?'设计安全，强度满足要求':'设计不安全，强度不足'}</div>
+        <div class="bsub">σ_max = <b>${fmt(sigma_max,2)} N/mm²</b> ${pass?'<':'>'} [σ] = <b>${fmt(sigAllow,0)} N/mm²</b>
+          &nbsp;|&nbsp; 安全裕度 = ${fmt((sigAllow-sigma_max)/sigAllow*100,1)}%
+          ${!w0Pass?'<br>⚠️ 截面系数不满足需求，建议增加片数或增大片宽/片厚':''}
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('brake-result').innerHTML=html;
+}
+
+// ── DRIVE ──
+function calcDrive(){
+  const G2=V('d_G2'),m2=V('d_m2'),l1=V('d_l1'),l2=V('d_l2');
+  const c=V('d_c'),phi=V('d_phi'),n=V('d_n'),b=V('d_b'),h1=V('d_h1'),h=V('d_h');
+  const k=V('d_k'),s=V('d_s'),sw=V('d_sw'),sigAllow=V('d_sig');
+
+  const W0 = n*b*h*h/6;
+  const L = l1+l2;
+  const W0_req = G2*(L-k*s)/(4*sw);
+  const w0Pass = W0 >= W0_req;
+
+  const term1 = G2*m2*l1*(l2+phi*c)/((l1+l2)*W0);
+  const term2 = G2*m2*phi/(b*h1);
+  const sigma_max = term1+term2;
+  const pass = sigma_max <= sigAllow;
+
+  const html=`
+    <div class="locnote">
+      📍 汽车驱动时，<b>后钢板弹簧承受载荷最大</b>，最大应力 σ_max 出现在<b>后钢板弹簧前半段</b>（近前吊耳一端）。<br>
+      式(7-15)含两项：<b style="color:var(--ye)">弯曲应力项</b> + <b style="color:var(--or)">扭矩产生的附加应力项</b>。
+    </div>
+    <div class="mrow">
+      <div class="mc gr"><div class="ml">截面系数 W₀</div><div class="mv">${fmt(W0,1)}<span class="mu"> mm³</span></div></div>
+      <div class="mc ${w0Pass?'gr':'re'}"><div class="ml">需求截面系数</div><div class="mv">${fmt(W0_req,1)}<span class="mu"> mm³</span></div></div>
+      <div class="mc"><div class="ml">弯曲应力项 σ₁</div><div class="mv">${fmt(term1,2)}<span class="mu"> N/mm²</span></div></div>
+      <div class="mc"><div class="ml">附加应力项 σ₂</div><div class="mv">${fmt(term2,2)}<span class="mu"> N/mm²</span></div></div>
+      <div class="mc ${pass?'gr':'re'}"><div class="ml">最大应力 σ_max</div><div class="mv">${fmt(sigma_max,2)}<span class="mu"> N/mm²</span></div></div>
+      <div class="mc"><div class="ml">许用应力 [σ]</div><div class="mv">${fmt(sigAllow,0)}<span class="mu"> N/mm²</span></div></div>
+    </div>
+    <div class="card"><div class="ch bl">逐步计算过程</div><div class="cb">
+    <div class="fbox" style="border-left-color:var(--bl)">
+      <div class="ft">式(7-15)</div>
+      <div class="fl" style="color:var(--bl)">σ_max = G₂m₂'l₁(l₂+φc)/[(l₁+l₂)W₀] + G₂m₂'φ/(b·h₁)</div>
+    </div>
+    <div class="steps">
+      ${step(1,'弹簧总长 L',`= ${l1}+${l2}`,fmt(L,0),'mm')}
+      ${step(2,'总截面系数 W₀ = nbh²/6',`= ${n}×${b}×${h}²/6`,fmt(W0,2),'mm³')}
+      ${step(3,'需求截面系数','',fmt(W0_req,2),'mm³')}
+      ${step(4,'截面系数校核',`${w0Pass?'通过':'不通过'}`,w0Pass?'✓':'✗','')}
+      ${step(5,'弯曲应力项 σ₁',`= ${G2}×${m2}×${l1}×(${l2}+${phi}×${c})/[(${l1}+${l2})×${fmt(W0,1)}]`,fmt(term1,2),'N/mm²')}
+      ${step(6,'附加应力项 σ₂',`= ${G2}×${m2}×${phi}/(${b}×${h1})`,fmt(term2,2),'N/mm²')}
+      ${step(7,'合计 σ_max = σ₁ + σ₂',`= ${fmt(term1,2)} + ${fmt(term2,2)}`,fmt(sigma_max,2),'N/mm²')}
+    </div>
+    </div></div>
+    <div class="banner ${pass?'pass':'fail'}">
+      <span class="bicon">${pass?'✅':'❌'}</span>
+      <div>
+        <div class="btitle">${pass?'设计安全，强度满足要求':'设计不安全，强度不足'}</div>
+        <div class="bsub">σ_max = <b>${fmt(sigma_max,2)} N/mm²</b> ${pass?'<':'>'} [σ] = <b>${fmt(sigAllow,0)} N/mm²</b>
+          &nbsp;|&nbsp; 安全裕度 = ${fmt((sigAllow-sigma_max)/sigAllow*100,1)}%
+          ${!w0Pass?'<br>⚠️ 截面系数不满足需求':''}
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('drive-result').innerHTML=html;
+}
+
+// ── EYE / PIN ──
+function calcEye(){
+  const Fx      = V('e_Fx');
+  const D       = V('e_D');
+  const b       = V('e_b');
+  const h1      = V('e_h1');
+  const sigAllow= V('e_sigAllow');
+  const Fs      = V('e_Fs');
+  const b2      = V('e_b2');
+  const d       = V('e_d');
+  const szAllow = V('e_szAllow');
+
+  // 式(7-16)
+  const term_bend   = 3*Fx*(D+h1)/(b*h1*h1);   // 弯曲应力
+  const term_axial  = Fx/(b*h1);                 // 拉压应力
+  const sigma_eye   = term_bend + term_axial;
+  const passEye     = sigma_eye <= sigAllow;
+
+  // 式(7-17)
+  const sigma_z     = Fs/(b2*d);
+  const passPin     = sigma_z <= szAllow;
+
+  const html=`
+    <div class="locnote" style="border-left:3px solid #c084fc">
+      📍 卷耳处应力由<b>弯曲应力</b>（Fx使卷耳根部弯曲）和<b>拉压应力</b>（Fx沿截面均布）两部分合成。<br>
+      弹簧销承受<b>挤压应力</b>σ_z，许用值与材料/热处理有关，远低于弯曲许用应力。
+    </div>
+
+    <div class="card"><div class="ch" style="color:#c084fc">卷耳合成应力计算（式 7-16）</div><div class="cb">
+    <div class="fbox" style="border-left-color:#c084fc">
+      <div class="ft">式(7-16)</div>
+      <div class="fl" style="color:#c084fc">σ = 3Fx(D+h₁)/(bh₁²) + Fx/(bh₁)</div>
+      <div class="fs">Fx=${Fx} N | D=${D} mm | b=${b} mm | h₁=${h1} mm</div>
+    </div>
+    <div class="steps">
+      ${step(1,'弯曲应力项 = 3Fx(D+h₁)/(bh₁²)',
+        `= 3×${Fx}×(${D}+${h1})/(${b}×${h1}²)`,
+        fmt(term_bend,2),'N/mm²')}
+      ${step(2,'拉压应力项 = Fx/(bh₁)',
+        `= ${Fx}/(${b}×${h1})`,
+        fmt(term_axial,2),'N/mm²')}
+      ${step(3,'合成应力 σ = 两项之和','',fmt(sigma_eye,2),'N/mm²')}
+    </div>
+    </div></div>
+
+    <div class="mrow">
+      <div class="mc" style="border-color:#c084fc;background:#1a0d2e">
+        <div class="ml">弯曲应力项</div>
+        <div class="mv" style="color:#c084fc">${fmt(term_bend,2)}<span class="mu"> N/mm²</span></div>
+      </div>
+      <div class="mc" style="border-color:#e8873a;background:#1e1208">
+        <div class="ml">拉压应力项</div>
+        <div class="mv" style="color:#e8873a">${fmt(term_axial,2)}<span class="mu"> N/mm²</span></div>
+      </div>
+      <div class="mc ${passEye?'gr':'re'}">
+        <div class="ml">合成应力 σ</div>
+        <div class="mv">${fmt(sigma_eye,2)}<span class="mu"> N/mm²</span></div>
+      </div>
+      <div class="mc"><div class="ml">许用 [σ]</div><div class="mv">${sigAllow}<span class="mu"> N/mm²</span></div></div>
+    </div>
+
+    <div class="banner ${passEye?'pass':'fail'}" style="margin-bottom:1.2rem">
+      <span class="bicon">${passEye?'✅':'❌'}</span>
+      <div>
+        <div class="btitle">卷耳：${passEye?'合成应力满足要求':'合成应力超限，需加强'}</div>
+        <div class="bsub">σ = <b>${fmt(sigma_eye,2)} N/mm²</b> ${passEye?'≤':'>'}
+          [σ] = <b>${sigAllow} N/mm²</b>
+          &nbsp;|&nbsp; 裕度 = ${fmt((sigAllow-sigma_eye)/sigAllow*100,1)}%
+        </div>
+      </div>
+    </div>
+
+    <div class="card"><div class="ch" style="color:#f0c040">弹簧销挤压应力计算（式 7-17）</div><div class="cb">
+    <div class="fbox" style="border-left-color:#f0c040">
+      <div class="ft">式(7-17)</div>
+      <div class="fl" style="color:#f0c040">σ_z = Fs / (b·d)</div>
+      <div class="fs">Fs=${Fs} N | b₂=${b2} mm | d=${d} mm | [σ_z]=${szAllow} MPa</div>
+    </div>
+    <div class="steps">
+      ${step(1,'挤压面积 A = b·d',`= ${b2}×${d}`,fmt(b2*d,1),'mm²')}
+      ${step(2,'挤压应力 σ_z = Fs/(b·d)',`= ${Fs}/(${b2}×${d})`,fmt(sigma_z,3),'N/mm²')}
+    </div>
+    </div></div>
+
+    <div class="mrow">
+      <div class="mc ${passPin?'gr':'re'}">
+        <div class="ml">挤压应力 σ_z</div>
+        <div class="mv">${fmt(sigma_z,3)}<span class="mu"> N/mm²</span></div>
+      </div>
+      <div class="mc"><div class="ml">许用 [σ_z]</div><div class="mv">${szAllow}<span class="mu"> N/mm²</span></div></div>
+    </div>
+
+    <div class="banner ${passPin?'pass':'fail'}">
+      <span class="bicon">${passPin?'✅':'❌'}</span>
+      <div>
+        <div class="btitle">弹簧销：${passPin?'挤压应力满足要求':'挤压应力超限！需增大销径或改善材料'}</div>
+        <div class="bsub">σ_z = <b>${fmt(sigma_z,3)} N/mm²</b> ${passPin?'≤':'>'}
+          [σ_z] = <b>${szAllow} N/mm²</b>
+          &nbsp;|&nbsp; 裕度 = ${fmt((szAllow-sigma_z)/szAllow*100,1)}%<br>
+          <small>参考：30/40钢液体碳氮共渗 [σ_z]=3~4 MPa；20钢渗碳/45钢高频淬火 [σ_z]≤7~9 MPa</small>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('eye-result').innerHTML=html;
+}
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+if (e.key === 'F12' || 
+(e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+(e.ctrlKey && e.key === 'U') ||
+(e.ctrlKey && e.key === 'S')) {
+e.preventDefault();
+return false;
+}
+});
+
+</script>
+<script>
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    if (e.key === 'F12' || 
+        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+        (e.ctrlKey && e.key === 'U') ||
+        (e.ctrlKey && e.key === 'S')) {
+      e.preventDefault();
+      return false;
+    }
+  });
+</script>
+
+</body>
+</html>
